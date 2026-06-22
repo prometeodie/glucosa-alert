@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'alarm_service.dart';
 
@@ -7,8 +9,129 @@ void main() async {
   runApp(const LibreLinkAlarmApp());
 }
 
-class LibreLinkAlarmApp extends StatelessWidget {
+/// Widget overlay que muestra el popup grande de alarma.
+class AlarmOverlay extends StatelessWidget {
+  const AlarmOverlay({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black87,
+      child: Container(
+        width: double.infinity,
+        height: double.infinity,
+        color: Colors.red.shade900,
+        child: SafeArea(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.warning_rounded,
+                size: 120,
+                color: Colors.white,
+              ),
+              const SizedBox(height: 32),
+              const Text(
+                '🚨 ALERTA DE GLUCOSA 🚨',
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Aviso de glucosa baja',
+                style: TextStyle(
+                  fontSize: 24,
+                  color: Colors.white70,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 64),
+              SizedBox(
+                width: MediaQuery.of(context).size.width * 0.8,
+                height: 80,
+                child: FilledButton(
+                  onPressed: () {
+                    AlarmService.instance.stopAlarm();
+                    Navigator.of(context, rootNavigator: true).pop();
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.red.shade900,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'DETENER ALARMA',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LibreLinkAlarmApp extends StatefulWidget {
   const LibreLinkAlarmApp({super.key});
+
+  @override
+  State<LibreLinkAlarmApp> createState() => _LibreLinkAlarmAppState();
+}
+
+class _LibreLinkAlarmAppState extends State<LibreLinkAlarmApp> {
+  final AlarmService _alarm = AlarmService.instance;
+  StreamSubscription<bool>? _alarmSubscription;
+  bool _isDialogShowing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _alarmSubscription = _alarm.alarmStateStream.listen((isPlaying) {
+      if (mounted) {
+        if (isPlaying && !_isDialogShowing) {
+          _showAlarmPopup();
+        } else if (!isPlaying && _isDialogShowing) {
+          Navigator.of(context, rootNavigator: true).pop();
+          _isDialogShowing = false;
+        }
+      }
+    });
+  }
+
+  void _showAlarmPopup() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isDialogShowing) {
+        _isDialogShowing = true;
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          barrierColor: Colors.transparent,
+          builder: (context) => const AlarmOverlay(),
+        ).then((_) {
+          if (mounted) {
+            _isDialogShowing = false;
+          }
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _alarmSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

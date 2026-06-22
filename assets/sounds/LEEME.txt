@@ -1,0 +1,12 @@
+Coloca aquí tu archivo de audio personalizado.
+
+Nombre del archivo: alarma_glucosa.mp3 (o .wav)
+
+El audio debe decir algo como "Aviso de glucosa baja" con voz.
+
+Opciones para crear el archivo:
+1. TTSMaker.com - Text-to-speech gratis, descarga MP3
+2. NaturalReaders.com - Texto a voz
+3. Grabar con el celular y exportar
+
+Formatos soportados: MP3, WAV, OGG
